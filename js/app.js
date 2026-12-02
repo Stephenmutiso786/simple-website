@@ -2,13 +2,14 @@
   'use strict';
 
   const STORE = 'returnpoint-static-v1';
+  const API_ROOT = new URL('api/', document.baseURI);
   const seedItems = [
-    { id: 'seed-1', ref: 'RP-24018', title: 'Blue water bottle', category: 'Other', location: 'Library study area', date: '2026-11-28', emoji: '🥤', publicDescription: 'Blue reusable bottle with a silver lid.', status: 'available' },
-    { id: 'seed-2', ref: 'RP-24017', title: 'Scientific calculator', category: 'Electronics', location: 'Science Block, Room 12', date: '2026-11-27', emoji: '🧮', publicDescription: 'Black scientific calculator in a soft case.', status: 'available' },
-    { id: 'seed-3', ref: 'RP-24016', title: 'Set of two keys', category: 'Keys', location: 'Cafeteria courtyard', date: '2026-11-26', emoji: '🔑', publicDescription: 'Two keys on a simple metal ring.', status: 'available' },
-    { id: 'seed-4', ref: 'RP-24015', title: 'Student ID card', category: 'IDs & cards', location: 'Administration building', date: '2026-11-25', emoji: '💳', publicDescription: 'Student card handed in at reception. Name withheld.', status: 'available' },
-    { id: 'seed-5', ref: 'RP-24014', title: 'Canvas shoulder bag', category: 'Bags', location: 'Sports hall entrance', date: '2026-11-24', emoji: '🎒', publicDescription: 'Olive canvas shoulder bag, safely held by the office.', status: 'available' },
-    { id: 'seed-6', ref: 'RP-24013', title: 'Wireless earbuds case', category: 'Electronics', location: 'Lecture Theatre B', date: '2026-11-22', emoji: '🎧', publicDescription: 'White earbuds case with earbuds inside.', status: 'available' }
+    { id: 'seed-1', ref: 'RP-24018', type: 'found', title: 'Blue water bottle', category: 'Other', location: 'Library study area', date: '2026-11-28', emoji: '🥤', publicDescription: 'Blue reusable bottle with a silver lid.', status: 'available' },
+    { id: 'seed-2', ref: 'RP-24017', type: 'found', title: 'Scientific calculator', category: 'Electronics', location: 'Science Block, Room 12', date: '2026-11-27', emoji: '🧮', publicDescription: 'Black scientific calculator in a soft case.', status: 'available' },
+    { id: 'seed-3', ref: 'RP-24016', type: 'found', title: 'Set of two keys', category: 'Keys', location: 'Cafeteria courtyard', date: '2026-11-26', emoji: '🔑', publicDescription: 'Two keys on a simple metal ring.', status: 'available' },
+    { id: 'seed-4', ref: 'RP-24015', type: 'found', title: 'Student ID card', category: 'IDs & cards', location: 'Administration building', date: '2026-11-25', emoji: '💳', publicDescription: 'Student card handed in at reception. Name withheld.', status: 'available' },
+    { id: 'seed-5', ref: 'RP-24014', type: 'found', title: 'Canvas shoulder bag', category: 'Bags', location: 'Sports hall entrance', date: '2026-11-24', emoji: '🎒', publicDescription: 'Olive canvas shoulder bag, safely held by the office.', status: 'available' },
+    { id: 'seed-6', ref: 'RP-24013', type: 'found', title: 'Wireless earbuds case', category: 'Electronics', location: 'Lecture Theatre B', date: '2026-11-22', emoji: '🎧', publicDescription: 'White earbuds case with earbuds inside.', status: 'available' }
   ];
 
   const load = () => {
@@ -56,15 +57,15 @@
     return ({ 'Electronics': '🎧', 'IDs & cards': '💳', 'Bags': '🎒', 'Keys': '🔑', 'Other': '✦' })[category] || '✦';
   }
   function statusPill(status) {
-    const label = ({ available: 'Available', returned: 'Returned', pending: 'Pending review', accepted: 'Verified', declined: 'Declined', open: 'Open', reviewed: 'Reviewed', approved: 'Approved', rejected: 'Declined' })[status] || status || 'Open';
-    const className = ['pending', 'open'].includes(status) ? 'status-pending' : status === 'returned' ? 'status-returned' : '';
+    const label = ({ available: 'Available', lost: 'Looking', returned: 'Returned', pending: 'Pending review', accepted: 'Verified', declined: 'Declined', open: 'Open', reviewed: 'Reviewed', approved: 'Approved', rejected: 'Declined' })[status] || status || 'Open';
+    const className = ['pending', 'open', 'lost'].includes(status) ? 'status-pending' : status === 'returned' ? 'status-returned' : '';
     return `<span class="status-pill ${className}">${esc(label)}</span>`;
   }
   function addItem(values, status = 'available') {
     const item = {
       id: makeId('item'), ref: makeRef(), title: values.title.trim(), category: values.category,
       location: values.location.trim(), date: values.date, publicDescription: values.publicDescription.trim(),
-      emoji: categoryEmoji(values.category), status
+      emoji: categoryEmoji(values.category), type: values.type || 'found', status
     };
     db.items.unshift(item);
     save();
@@ -83,27 +84,35 @@
   function wireHome() {
     const list = document.querySelector('#home-recent');
     if (!list) return;
-    const found = db.items.filter(item => item.status === 'available').sort(byNewest).slice(0, 4);
-    list.innerHTML = found.length ? found.map(item => `<a class="recent-item" href="found-items.html"><span class="item-glyph">${esc(item.emoji || categoryEmoji(item.category))}</span><span class="recent-detail"><b>${esc(item.title)}</b><small>${esc(item.location)} · ${dateText(item.date)}</small></span><span class="item-ref">Ref <b>${esc(item.ref)}</b></span></a>`).join('') : '<p class="empty-state">No open items are listed right now. Check again soon.</p>';
+    const render = () => {
+      const found = db.items.filter(item => item.status === 'available').sort(byNewest).slice(0, 4);
+      list.innerHTML = found.length ? found.map(item => `<a class="recent-item" href="found-items.html"><span class="item-glyph">${esc(item.emoji || categoryEmoji(item.category))}</span><span class="recent-detail"><b>${esc(item.title)}</b><small>${(item.type || 'found') === 'lost' ? 'Lost notice' : 'Found'} · ${esc(item.location)} · ${dateText(item.date)}</small></span><span class="item-ref">Ref <b>${esc(item.ref)}</b></span></a>`).join('') : '<p class="empty-state">No open items are listed right now. Check again soon.</p>';
+    };
+    render();
+    fetch(new URL('items', API_ROOT), { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : null).then(result => {
+      if (Array.isArray(result?.items)) { db.items = result.items; render(); }
+    }).catch(() => {});
   }
   function wireFound() {
     const grid = document.querySelector('#found-grid');
     if (!grid) return;
     const search = document.querySelector('#item-search');
     const category = document.querySelector('#category-filter');
+    const type = document.querySelector('#type-filter');
     const count = document.querySelector('#results-count');
     const render = () => {
       const query = search.value.trim().toLowerCase();
       const categoryValue = category.value;
       const found = db.items.filter(item => item.status === 'available').filter(item => {
         const text = `${item.title} ${item.ref} ${item.category} ${item.location} ${item.publicDescription}`.toLowerCase();
-        return (!query || text.includes(query)) && (categoryValue === 'all' || item.category === categoryValue);
+        return (!query || text.includes(query)) && (categoryValue === 'all' || item.category === categoryValue) && (type.value === 'all' || (item.type || 'found') === type.value);
       }).sort(byNewest);
-      count.textContent = `${found.length} ${found.length === 1 ? 'item' : 'items'} currently available`;
-      grid.innerHTML = found.length ? found.map(item => `<article class="found-card"><div class="found-card-top"><span class="found-art">${esc(item.emoji || categoryEmoji(item.category))}</span>${statusPill(item.status)}</div><p class="item-category">${esc(item.category)}</p><h3>${esc(item.title)}</h3><p class="found-location">⌖ ${esc(item.location)}</p><p class="found-location">${esc(item.publicDescription)}</p><div class="found-card-bottom"><span>${dateText(item.date)} · <b>${esc(item.ref)}</b></span><button type="button" data-claim="${esc(item.id)}">Request claim →</button></div></article>`).join('') : '<p class="empty-state">No matching available items. Try another search or <a href="report-lost.html">report your loss</a>.</p>';
+      count.textContent = `${found.length} ${found.length === 1 ? 'record' : 'records'} currently listed`;
+      grid.innerHTML = found.length ? found.map(item => `<article class="found-card"><div class="found-card-top"><span class="found-art">${esc(item.emoji || categoryEmoji(item.category))}</span>${statusPill((item.type || 'found') === 'lost' ? 'lost' : item.status)}</div><p class="item-category">${esc(item.category)}<br><span class="record-type ${(item.type || 'found') === 'lost' ? 'lost' : ''}">${(item.type || 'found') === 'lost' ? 'Lost item notice' : 'Found item'}</span></p><h3>${esc(item.title)}</h3><p class="found-location">⌖ ${esc(item.location)}</p><p class="found-location">${esc(item.publicDescription)}</p><div class="found-card-bottom"><span>${dateText(item.date)} · <b>${esc(item.ref)}</b></span>${(item.type || 'found') === 'found' ? `<button type="button" data-claim="${esc(item.id)}">Request claim →</button>` : '<a href="contact.html">Contact the office</a>'}</div></article>`).join('') : '<p class="empty-state">No matching records. Try another search or <a href="report-lost.html">report your loss</a>.</p>';
     };
     search.addEventListener('input', render);
     category.addEventListener('change', render);
+    type.addEventListener('change', render);
     grid.addEventListener('click', event => {
       const button = event.target.closest('[data-claim]');
       if (!button) return;
@@ -121,6 +130,9 @@
       notify('Claim request saved in this browser. Bring your ID and proof to the office.');
     });
     render();
+    fetch(new URL('items', API_ROOT), { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : null).then(result => {
+      if (Array.isArray(result?.items)) { db.items = result.items; render(); }
+    }).catch(() => {});
   }
   function wireReport() {
     document.querySelector('#report-form')?.addEventListener('submit', event => {
@@ -287,5 +299,4 @@
   wireHandoff();
   wireContact();
   wireDashboard();
-  wireAdmin();
 })();

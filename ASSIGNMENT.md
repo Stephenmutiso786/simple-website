@@ -12,7 +12,7 @@ Students lose phones, ID cards, keys, bags, calculators, and other belongings on
 
 ## Solution
 
-ReturnPoint provides one searchable found-items register and forms for lost-item reports, claims, hand-ins, and office questions. Linked pages explain what owners and finders should do. A staff demo page shows how records can be reviewed and updated.
+ReturnPoint provides one searchable found-items register, a lost-item notice list, and forms for loss reports, claims, hand-ins, and office questions. Linked pages explain what owners and finders should do. Administrators sign in on a separate page to post lost or found items to a shared MySQL register, update records, and mark items returned. The visitor pages remain HTML; PHP handles the secure server API.
 
 ## Return process
 
@@ -35,4 +35,4 @@ Awards have no cash value. The campus should approve the award levels before rea
 
 ## Website features
 
-The website uses linked HTML pages, CSS, and JavaScript. It includes forms, searchable listings, category filters, tables in the admin demo, ordered process steps, navigation links, an activity dashboard, claim review, item management, CSV export, and a contact inbox. The demo stores data in browser `localStorage`; it does not provide login security or share records across devices.
+The website uses linked HTML pages, CSS, and JavaScript, with a PHP API and MySQL for administrator sign-in and shared lost-and-found listings. It includes search and category filters, forms, tables, ordered process steps, navigation links, an admin item table, item editing and deletion, return status, and CSV export. Student reports, claims, hand-ins, contact messages, and award progress are still browser-only demonstrations and are not sent to the office.

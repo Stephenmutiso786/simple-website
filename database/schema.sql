@@ -1,0 +1,33 @@
+CREATE TABLE IF NOT EXISTS admins (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  ref_no VARCHAR(24) NOT NULL UNIQUE,
+  type ENUM('found', 'lost') NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  category ENUM('Electronics', 'IDs & cards', 'Bags', 'Keys', 'Other') NOT NULL,
+  location VARCHAR(120) NOT NULL,
+  item_date DATE NOT NULL,
+  public_description VARCHAR(400) NOT NULL,
+  status ENUM('available', 'returned') NOT NULL DEFAULT 'available',
+  created_by BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX items_public_lookup (status, type, item_date),
+  CONSTRAINT items_created_by_admin FOREIGN KEY (created_by) REFERENCES admins(id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  ip_address VARCHAR(45) NOT NULL,
+  attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX login_attempt_window (email, ip_address, attempted_at)
+) ENGINE=InnoDB;
