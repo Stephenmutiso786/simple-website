@@ -1,64 +1,36 @@
 # ReturnPoint
 
-ReturnPoint is a campus lost-and-found website built with PHP-rendered HTML, CSS, and MySQL/MariaDB. It gives students one found-items register, a private lost-item reporting form, an in-person claiming process, and a staff dashboard.
+ReturnPoint is an HTML, CSS, and JavaScript campus lost-and-found website. It gives students one place to search found items and report losses, explains how staff return property, and includes a local demonstration of the admin workflow.
 
-## Pages and roles
+## Open the website
 
-- **Public:** home, searchable found register, process and awards, and office contact form.
-- **Student account:** registration, sign-in, password reset, private loss reports, claims, handoff tracking, notifications, and award certificates.
-- **Staff account:** found-item management, handoff verification, report matching, claim decisions, user access, contact inbox, audit history, and CSV export.
+You do not need PHP, MySQL, or a build step. From this folder, start a simple static file server:
 
-The web document root must be the `public/` directory. The project root, database setup, configuration, and private image storage must stay outside the public web root.
+```sh
+python3 -m http.server 8000
+```
 
-## Local setup
+Then open <http://localhost:8000>. You can also open `index.html` directly in a browser. Every page is a regular `.html` file and links to the other pages.
 
-Requirements: PHP 8.2 or later with `pdo_mysql`, `mbstring`, and `fileinfo`; MySQL or MariaDB; and a web server that runs PHP.
+## Pages
 
-1. Copy `.env.example` to `.env`. Set the database username/password and create a long random `APP_KEY` (for example, generate one with `openssl rand -hex 32`). Keep `.env` private and out of version control.
-2. In MariaDB/MySQL, create the app database and a dedicated account. Use a new password and put that same password in `.env` as `DB_PASSWORD`:
+- `index.html` — welcome page and latest found items.
+- `found-items.html` — searchable and filterable campus register, with claim requests.
+- `report-lost.html` — lost-item report form.
+- `return-item.html` — found-item hand-in form.
+- `how-it-works.html` — return and claiming steps, holding-period guidance, and finder awards.
+- `contact.html` — office details and contact form.
+- `dashboard.html` — local view of reports, hand-ins, and recognition milestones by email.
+- `admin.html` — local demo for reviewing hand-ins, claims, reports, and messages; managing found listings; and exporting the register as CSV.
 
-   ```sql
-   CREATE DATABASE returnpoint CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'returnpoint'@'127.0.0.1' IDENTIFIED BY 'replace-with-a-long-unique-password';
-   GRANT ALL PRIVILEGES ON returnpoint.* TO 'returnpoint'@'127.0.0.1';
-   ```
+## How the demo works
 
-   Then import `database/schema.sql` into that database. For example: `mariadb -h 127.0.0.1 -u returnpoint -p returnpoint < database/schema.sql`.
-3. (Optional) Add the demonstration listings by importing `database/seed.sql` into the `returnpoint` database. Remove or replace these examples before using real campus data.
-4. Create the first staff account interactively. This avoids putting an admin password in code or shell history:
+JavaScript saves the sample register and form submissions in the browser's `localStorage`. The admin page can accept a hand-in, add its listing, approve or decline a claim, mark a found item returned, review a report, and manage listings. Browser storage stays on that browser and site origin; it is not a shared database and does not send forms to campus staff.
 
-   ```sh
-   php bin/create-admin.php
-   ```
+The admin page has no login or role security. Do not enter real student data or treat the browser demo as a production system. Real accounts, secure admin permissions, shared records, email delivery, and verified award tracking need a server and database. This version stays HTML/CSS/JavaScript as required for the assignment.
 
-5. Start the local PHP server from the project root:
+## Return process and finder awards
 
-   ```sh
-   php -S 127.0.0.1:8000 -t public
-   ```
+Finders keep an item safe and bring it to the campus Lost & Found Office. Staff inspect and log the physical item, then publish a public-safe description. An owner searches the register or sends a lost report, submits a claim request, and visits the office with campus ID and proof of ownership. Staff verify the owner in person and record the return. The campus should publish its official holding period and contact information before launch.
 
-6. Open `http://127.0.0.1:8000`. Students can create accounts from **Sign in → Create account**. Registration can only make student accounts; an administrator can change roles after signing in.
-
-The `.env` file is loaded by the app. Its settings include:
-
-- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
-- `APP_KEY`, `APP_ENV`, `APP_BASE_URL`, `APP_TIMEZONE`
-- `OFFICE_LOCATION`, `OFFICE_HOURS`, `OFFICE_EMAIL`, `OFFICE_PHONE`
-- `MAIL_FROM` for password-reset mail when the server has a working PHP mail transport
-
-In local development without mail configured, password-reset links are written to `storage/reset-links.log`, outside the public web root. Configure real mail delivery before deploying for users.
-
-## Return and claim process
-
-1. A finder keeps the item safe, records its category, description, place, and date, then brings it to the Lost & Found Office.
-2. Staff inspect the physical item and accept the pending handoff. Only then do they create its public listing; private details stay staff-only.
-3. Owners search the register or file a private lost report. They can submit proof through a claim request, then visit the office with campus ID, the item reference, and suitable ownership evidence.
-4. Staff verify the owner in person, approve or decline the claim, and record the item as returned.
-
-Finders receive digital recognition only after staff verify a physical handoff: **Good Neighbor** after 1 verified return (10 points), **Campus Helper** after 3 (25 points), and **ReturnPoint Champion** after 5 (50 points). Awards appear in the account and can be printed as certificates. They have no cash value. These are example levels; the campus should approve the award policy before launch.
-
-## Production notes
-
-Configure Apache/Nginx to serve only `public/`, use HTTPS, set production database credentials and `APP_ENV=production`, make `storage/` writable by PHP but inaccessible from the web, and configure a real mail transport. Update the office contact details and award policy. Back up the database and private upload directory. The built-in PHP server is for local development only.
-
-The public found register intentionally shows only open items. Lost reports, ownership proof, contact messages, and uploaded photos are private; photos are served through an authenticated route. Admin actions require an active admin role, use CSRF-protected forms, and are recorded in the activity log.
+Example staff-verified recognition: Good Neighbor after 1 accepted hand-in (10 points), Campus Helper after 3 (25 points), and ReturnPoint Champion after 5 (50 points). These are digital recognition examples with no cash value; the campus should approve the policy. The local demo counts hand-ins accepted in that browser only.
